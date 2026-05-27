@@ -69,6 +69,18 @@ cd e2e && npm test                # Playwright against the compose stack
 Integration tests use a single shared MongoDB container (started once and reused) rather
 than one container per test class, which keeps the suite fast.
 
+## Concurrent edits
+
+Two people can grab the same card at the same moment. Each move reads the board, applies the
+change in memory through `BoardOps.moveCard`, and saves under the board document's optimistic
+`@Version`. For a given version only one save wins; the other gets an optimistic-locking
+failure, re-reads the board that now reflects the winner's move, and rebases its own move on
+top. The card's monotonic `seq` is the tie-break, so the accepted move with the higher seq
+decides the final column. Because every attempt routes through the same move logic, the card is
+never duplicated across columns and never lost. `ConcurrentMoveTest` runs two threads moving one
+card to different columns and asserts a single final placement with the card's `columnId`
+matching the column that lists it, plus a six-thread variant that converges the same way.
+
 ## Benchmark
 
 `FanoutBenchmark` measures the broadcast fan-out path: delivering one card-move event to 500

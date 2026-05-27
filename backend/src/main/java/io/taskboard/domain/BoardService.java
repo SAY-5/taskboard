@@ -7,11 +7,14 @@ import io.taskboard.ws.BoardEvent;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 /** Board and card operations, persisting to MongoDB and broadcasting changes to clients. */
 @Service
 public class BoardService {
+
+  private static final int MAX_MOVE_ATTEMPTS = 8;
 
   private final BoardRepository boards;
   private final CardRepository cards;
@@ -86,19 +89,36 @@ public class BoardService {
   /**
    * Moves a card within a board. Updates both the board's column ordering and the card's own
    * columnId so the two never disagree, then broadcasts the move.
+   *
+   * <p>Two clients can move the same card at the same time. Each attempt reads the board, applies
+   * the move in memory, and saves under the board's optimistic {@code @Version}. Only one save can
+   * win for a given version; the other gets an {@link OptimisticLockingFailureException}, re-reads
+   * the now-updated board, and rebases its move on top. The card's monotonic {@code seq} is the
+   * tie-break: the accepted move with the higher seq decides the final column. Because every
+   * attempt goes through {@link BoardOps#moveCard}, the card is never left in two columns and is
+   * never lost, so the final state is a single consistent placement.
    */
   public Board moveCard(String boardId, String cardId, String targetColumnId, int targetIndex) {
-    Board board = getBoard(boardId);
-    Card card = cards.findById(cardId).orElseThrow(() -> notFound("card", cardId));
+    OptimisticLockingFailureException last = null;
+    for (int attempt = 0; attempt < MAX_MOVE_ATTEMPTS; attempt++) {
+      Board board = getBoard(boardId);
+      Card card = cards.findById(cardId).orElseThrow(() -> notFound("card", cardId));
 
-    BoardOps.moveCard(board, cardId, targetColumnId, targetIndex);
-    card.setColumnId(targetColumnId);
-    card.setSeq(card.getSeq() + 1);
-    cards.save(card);
-    Board saved = boards.save(board);
-    broadcaster.broadcast(
-        BoardEvent.of("card.moved", boardId, new CardMove(cardId, targetColumnId, targetIndex)));
-    return saved;
+      BoardOps.moveCard(board, cardId, targetColumnId, targetIndex);
+      card.setColumnId(targetColumnId);
+      card.setSeq(card.getSeq() + 1);
+      try {
+        Board saved = boards.save(board);
+        cards.save(card);
+        broadcaster.broadcast(
+            BoardEvent.of(
+                "card.moved", boardId, new CardMove(cardId, targetColumnId, targetIndex)));
+        return saved;
+      } catch (OptimisticLockingFailureException ex) {
+        last = ex;
+      }
+    }
+    throw new ConcurrentMoveException(cardId, last);
   }
 
   private static NoSuchElementException notFound(String kind, String id) {

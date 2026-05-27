@@ -1,5 +1,6 @@
 package io.taskboard.web;
 
+import io.taskboard.domain.ConcurrentMoveException;
 import io.taskboard.domain.StaleEditException;
 import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,11 @@ class ApiExceptionHandler {
 
   @ExceptionHandler(StaleEditException.class)
   ProblemDetail handleStaleEdit(StaleEditException ex) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+  }
+
+  @ExceptionHandler(ConcurrentMoveException.class)
+  ProblemDetail handleConcurrentMove(ConcurrentMoveException ex) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
   }
 }
