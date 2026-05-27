@@ -5,6 +5,7 @@ import type { BoardEvent } from './types';
 /** Opens a STOMP-over-SockJS connection and forwards board events to the handler. */
 export function connectBoard(
   boardId: string,
+  actor: string,
   onEvent: (event: BoardEvent) => void,
 ): () => void {
   const client = new Client({
@@ -13,7 +14,7 @@ export function connectBoard(
     onConnect: () => {
       client.subscribe(`/topic/boards/${boardId}`, (message: IMessage) => {
         onEvent(JSON.parse(message.body) as BoardEvent);
-      });
+      }, { actor });
     },
   });
   client.activate();

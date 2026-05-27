@@ -31,11 +31,12 @@ export async function addCard(
   boardId: string,
   columnId: string,
   title: string,
+  actor: string,
 ): Promise<Card> {
   return json(
     await fetch(`${base}/${boardId}/cards`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'X-Actor': actor },
       body: JSON.stringify({ columnId, title }),
     }),
   );
@@ -46,11 +47,12 @@ export async function moveCard(
   cardId: string,
   targetColumnId: string,
   targetIndex: number,
+  actor: string,
 ): Promise<Board> {
   return json(
     await fetch(`${base}/${boardId}/cards/${cardId}/move`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'X-Actor': actor },
       body: JSON.stringify({ targetColumnId, targetIndex }),
     }),
   );

@@ -19,11 +19,17 @@ public class BoardService {
   private final BoardRepository boards;
   private final CardRepository cards;
   private final BoardBroadcaster broadcaster;
+  private final ActivityService activity;
 
-  public BoardService(BoardRepository boards, CardRepository cards, BoardBroadcaster broadcaster) {
+  public BoardService(
+      BoardRepository boards,
+      CardRepository cards,
+      BoardBroadcaster broadcaster,
+      ActivityService activity) {
     this.boards = boards;
     this.cards = cards;
     this.broadcaster = broadcaster;
+    this.activity = activity;
   }
 
   public Board createBoard(String name) {
@@ -54,7 +60,8 @@ public class BoardService {
     return column;
   }
 
-  public Card createCard(String boardId, String columnId, String title, String description) {
+  public Card createCard(
+      String boardId, String columnId, String title, String description, String actor) {
     Board board = getBoard(boardId);
     Column column = board.column(columnId);
     if (column == null) {
@@ -66,10 +73,12 @@ public class BoardService {
     column.getCardOrder().add(saved.getId());
     boards.save(board);
     broadcaster.broadcast(BoardEvent.of("card.created", boardId, saved));
+    activity.record(boardId, actor, "card.created", saved.getId(), title);
     return saved;
   }
 
-  public Card updateCard(String cardId, String title, String description, Long expectedVersion) {
+  public Card updateCard(
+      String cardId, String title, String description, Long expectedVersion, String actor) {
     Card card = cards.findById(cardId).orElseThrow(() -> notFound("card", cardId));
     if (expectedVersion != null && !expectedVersion.equals(card.getVersion())) {
       throw new StaleEditException(cardId, expectedVersion, card.getVersion());
@@ -83,6 +92,7 @@ public class BoardService {
     card.setSeq(card.getSeq() + 1);
     Card saved = cards.save(card);
     broadcaster.broadcast(BoardEvent.of("card.updated", card.getBoardId(), saved));
+    activity.record(card.getBoardId(), actor, "card.updated", cardId, saved.getTitle());
     return saved;
   }
 
@@ -98,7 +108,8 @@ public class BoardService {
    * attempt goes through {@link BoardOps#moveCard}, the card is never left in two columns and is
    * never lost, so the final state is a single consistent placement.
    */
-  public Board moveCard(String boardId, String cardId, String targetColumnId, int targetIndex) {
+  public Board moveCard(
+      String boardId, String cardId, String targetColumnId, int targetIndex, String actor) {
     OptimisticLockingFailureException last = null;
     for (int attempt = 0; attempt < MAX_MOVE_ATTEMPTS; attempt++) {
       Board board = getBoard(boardId);
@@ -113,6 +124,7 @@ public class BoardService {
         broadcaster.broadcast(
             BoardEvent.of(
                 "card.moved", boardId, new CardMove(cardId, targetColumnId, targetIndex)));
+        activity.record(boardId, actor, "card.moved", cardId, targetColumnId);
         return saved;
       } catch (OptimisticLockingFailureException ex) {
         last = ex;

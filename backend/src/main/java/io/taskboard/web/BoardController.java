@@ -1,5 +1,7 @@
 package io.taskboard.web;
 
+import io.taskboard.domain.Activity;
+import io.taskboard.domain.ActivityService;
 import io.taskboard.domain.Board;
 import io.taskboard.domain.BoardService;
 import io.taskboard.domain.Card;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,9 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 class BoardController {
 
   private final BoardService service;
+  private final ActivityService activityService;
 
-  BoardController(BoardService service) {
+  BoardController(BoardService service, ActivityService activityService) {
     this.service = service;
+    this.activityService = activityService;
   }
 
   @PostMapping
@@ -56,22 +61,36 @@ class BoardController {
 
   @PostMapping("/{boardId}/cards")
   ResponseEntity<Card> addCard(
-      @PathVariable String boardId, @Valid @RequestBody CreateCard request) {
+      @PathVariable String boardId,
+      @Valid @RequestBody CreateCard request,
+      @RequestHeader(value = "X-Actor", defaultValue = "anonymous") String actor) {
     Card card =
-        service.createCard(boardId, request.columnId(), request.title(), request.description());
+        service.createCard(
+            boardId, request.columnId(), request.title(), request.description(), actor);
     return ResponseEntity.status(HttpStatus.CREATED).body(card);
   }
 
   @PutMapping("/cards/{cardId}")
-  Card updateCard(@PathVariable String cardId, @Valid @RequestBody UpdateCard request) {
-    return service.updateCard(cardId, request.title(), request.description(), request.version());
+  Card updateCard(
+      @PathVariable String cardId,
+      @Valid @RequestBody UpdateCard request,
+      @RequestHeader(value = "X-Actor", defaultValue = "anonymous") String actor) {
+    return service.updateCard(
+        cardId, request.title(), request.description(), request.version(), actor);
   }
 
   @PostMapping("/{boardId}/cards/{cardId}/move")
   Board moveCard(
       @PathVariable String boardId,
       @PathVariable String cardId,
-      @Valid @RequestBody MoveCard request) {
-    return service.moveCard(boardId, cardId, request.targetColumnId(), request.targetIndex());
+      @Valid @RequestBody MoveCard request,
+      @RequestHeader(value = "X-Actor", defaultValue = "anonymous") String actor) {
+    return service.moveCard(
+        boardId, cardId, request.targetColumnId(), request.targetIndex(), actor);
+  }
+
+  @GetMapping("/{boardId}/activity")
+  List<Activity> activity(@PathVariable String boardId) {
+    return activityService.feed(boardId);
   }
 }

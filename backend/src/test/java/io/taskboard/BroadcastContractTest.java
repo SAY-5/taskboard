@@ -44,9 +44,9 @@ class BroadcastContractTest extends MongoTestSupport {
     Board board = service.createBoard("Sprint 1");
     String todo = board.getColumns().get(0).getId();
     String done = board.getColumns().get(2).getId();
-    Card card = service.createCard(board.getId(), todo, "Task", null);
+    Card card = service.createCard(board.getId(), todo, "Task", null, "alice");
 
-    service.moveCard(board.getId(), card.getId(), done, 0);
+    service.moveCard(board.getId(), card.getId(), done, 0, "alice");
 
     assertThat(RECORDED)
         .extracting(BoardEvent::type)

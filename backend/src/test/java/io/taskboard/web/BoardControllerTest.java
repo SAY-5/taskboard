@@ -26,6 +26,8 @@ class BoardControllerTest {
 
   @MockBean private BoardService service;
 
+  @MockBean private io.taskboard.domain.ActivityService activityService;
+
   @Test
   void createBoardReturns201() throws Exception {
     Board board = new Board("Sprint 1");
@@ -54,7 +56,7 @@ class BoardControllerTest {
 
   @Test
   void moveCardDelegatesToService() throws Exception {
-    when(service.moveCard("b1", "c1", "done", 0)).thenReturn(new Board("x"));
+    when(service.moveCard("b1", "c1", "done", 0, "anonymous")).thenReturn(new Board("x"));
 
     mvc.perform(
             post("/api/boards/b1/cards/c1/move")
@@ -79,7 +81,7 @@ class BoardControllerTest {
   void addCardReturns201() throws Exception {
     Card card = new Card("b1", "col", "Task");
     card.setId("c9");
-    when(service.createCard("b1", "col", "Task", "desc")).thenReturn(card);
+    when(service.createCard("b1", "col", "Task", "desc", "anonymous")).thenReturn(card);
 
     mvc.perform(
             post("/api/boards/b1/cards")
@@ -93,7 +95,7 @@ class BoardControllerTest {
   void updateCardReturnsUpdatedCard() throws Exception {
     Card card = new Card("b1", "col", "New title");
     card.setId("c9");
-    when(service.updateCard("c9", "New title", null, 0L)).thenReturn(card);
+    when(service.updateCard("c9", "New title", null, 0L, "anonymous")).thenReturn(card);
 
     mvc.perform(
             put("/api/boards/cards/c9")

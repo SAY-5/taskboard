@@ -9,3 +9,4 @@ dist/
 test-results/
 playwright-report/
 bench/fanout-result.txt
+.jqwik-database

@@ -41,7 +41,7 @@ class BoardServiceIntegrationTest extends MongoTestSupport {
     Board board = service.createBoard("Sprint 1");
     String todo = board.getColumns().get(0).getId();
 
-    Card card = service.createCard(board.getId(), todo, "Write spec", "details");
+    Card card = service.createCard(board.getId(), todo, "Write spec", "details", "alice");
 
     Board reloaded = service.getBoard(board.getId());
     assertThat(reloaded.column(todo).getCardOrder()).containsExactly(card.getId());
@@ -63,10 +63,10 @@ class BoardServiceIntegrationTest extends MongoTestSupport {
   void updateCardBumpsVersionAndSeq() {
     Board board = service.createBoard("Sprint 1");
     String todo = board.getColumns().get(0).getId();
-    Card card = service.createCard(board.getId(), todo, "Draft", null);
+    Card card = service.createCard(board.getId(), todo, "Draft", null, "alice");
 
     Card updated =
-        service.updateCard(card.getId(), "Draft v2", "now with detail", card.getVersion());
+        service.updateCard(card.getId(), "Draft v2", "now with detail", card.getVersion(), "alice");
 
     assertThat(updated.getTitle()).isEqualTo("Draft v2");
     assertThat(updated.getDescription()).isEqualTo("now with detail");
@@ -78,10 +78,10 @@ class BoardServiceIntegrationTest extends MongoTestSupport {
   void updateCardRejectsStaleVersion() {
     Board board = service.createBoard("Sprint 1");
     String todo = board.getColumns().get(0).getId();
-    Card card = service.createCard(board.getId(), todo, "Draft", null);
+    Card card = service.createCard(board.getId(), todo, "Draft", null, "alice");
 
     org.assertj.core.api.Assertions.assertThatThrownBy(
-            () -> service.updateCard(card.getId(), "stale", null, card.getVersion() + 5))
+            () -> service.updateCard(card.getId(), "stale", null, card.getVersion() + 5, "alice"))
         .isInstanceOf(io.taskboard.domain.StaleEditException.class);
   }
 
@@ -90,9 +90,9 @@ class BoardServiceIntegrationTest extends MongoTestSupport {
     Board board = service.createBoard("Sprint 1");
     String todo = board.getColumns().get(0).getId();
     String done = board.getColumns().get(2).getId();
-    Card card = service.createCard(board.getId(), todo, "Ship it", null);
+    Card card = service.createCard(board.getId(), todo, "Ship it", null, "alice");
 
-    service.moveCard(board.getId(), card.getId(), done, 0);
+    service.moveCard(board.getId(), card.getId(), done, 0, "alice");
 
     Board reloaded = service.getBoard(board.getId());
     assertThat(reloaded.column(todo).getCardOrder()).isEmpty();

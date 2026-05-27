@@ -69,6 +69,16 @@ cd e2e && npm test                # Playwright against the compose stack
 Integration tests use a single shared MongoDB container (started once and reused) rather
 than one container per test class, which keeps the suite fast.
 
+## Presence and activity feed
+
+The board header shows who else is viewing the same board. A client counts as a viewer when it
+subscribes to the board topic and drops off when its session ends; `PresenceListener` tracks this
+from STOMP session events and broadcasts the updated viewer set. Every create, edit, and move is
+also written to an `activities` collection as its own document and pushed live, so the side panel
+shows a chronological feed of who did what. `ActivityFeedTest` checks that a move lands the right
+actor, action, and card in the feed, and `PresenceTest` checks that a subscribe and a disconnect
+produce the right join and leave updates.
+
 ## Concurrent edits
 
 Two people can grab the same card at the same moment. Each move reads the board, applies the

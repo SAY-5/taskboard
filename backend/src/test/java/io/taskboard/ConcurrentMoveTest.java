@@ -43,7 +43,7 @@ class ConcurrentMoveTest extends MongoTestSupport {
     String todo = board.getColumns().get(0).getId();
     String doing = board.getColumns().get(1).getId();
     String done = board.getColumns().get(2).getId();
-    Card card = service.createCard(board.getId(), todo, "Contended", null);
+    Card card = service.createCard(board.getId(), todo, "Contended", null, "alice");
 
     CountDownLatch start = new CountDownLatch(1);
     AtomicInteger succeeded = new AtomicInteger();
@@ -52,13 +52,13 @@ class ConcurrentMoveTest extends MongoTestSupport {
     Runnable moveToDoing =
         () -> {
           await(start);
-          service.moveCard(board.getId(), card.getId(), doing, 0);
+          service.moveCard(board.getId(), card.getId(), doing, 0, "alice");
           succeeded.incrementAndGet();
         };
     Runnable moveToDone =
         () -> {
           await(start);
-          service.moveCard(board.getId(), card.getId(), done, 0);
+          service.moveCard(board.getId(), card.getId(), done, 0, "bob");
           succeeded.incrementAndGet();
         };
 
@@ -88,7 +88,7 @@ class ConcurrentMoveTest extends MongoTestSupport {
     Board board = service.createBoard("Sprint 1");
     List<String> columnIds =
         board.getColumns().stream().map(io.taskboard.domain.Column::getId).toList();
-    Card card = service.createCard(board.getId(), columnIds.get(0), "Hot", null);
+    Card card = service.createCard(board.getId(), columnIds.get(0), "Hot", null, "alice");
 
     int movers = 6;
     CountDownLatch start = new CountDownLatch(1);
@@ -98,7 +98,7 @@ class ConcurrentMoveTest extends MongoTestSupport {
       pool.submit(
           () -> {
             await(start);
-            service.moveCard(board.getId(), card.getId(), target, 0);
+            service.moveCard(board.getId(), card.getId(), target, 0, "mover");
           });
     }
     start.countDown();
