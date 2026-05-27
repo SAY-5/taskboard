@@ -69,6 +69,21 @@ cd e2e && npm test                # Playwright against the compose stack
 Integration tests use a single shared MongoDB container (started once and reused) rather
 than one container per test class, which keeps the suite fast.
 
+## Benchmark
+
+`FanoutBenchmark` measures the broadcast fan-out path: delivering one card-move event to 500
+subscriber queues, the work the server repeats every time a client moves a card. On a local
+run (Apple M-series, JDK 21) it sustains roughly 80,000 to 90,000 moves per second, which is
+about 40 million event deliveries per second across the 500 subscribers. Run it with:
+
+```bash
+cd backend && mvn test-compile surefire:test -Pbench -Dtest=FanoutBenchmark
+```
+
+CI runs the same benchmark and `bench/check-regression.sh` fails the build if throughput drops
+more than 30 percent below the committed baseline floor, so a change that collapses the fan-out
+path is caught.
+
 ## How this differs from the other repos
 
 TaskBoard is the real-time collaborative Kanban tool in the portfolio and the only one

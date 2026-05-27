@@ -8,3 +8,4 @@ dist/
 *.iml
 test-results/
 playwright-report/
+bench/fanout-result.txt

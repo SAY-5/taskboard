@@ -1,0 +1,7 @@
+# Fan-out benchmark baseline for the bench-regress smoke gate.
+# metric: moves_per_sec on the broadcast fan-out path (one card move delivered to 500 subscriber queues).
+# The gate fails if a fresh run drops below baseline_moves_per_sec * (1 - tolerance).
+# Baseline is set conservatively below measured local and CI numbers so it acts as a floor that
+# catches a real collapse rather than normal hardware variance.
+baseline_moves_per_sec=20000
+tolerance=0.30
