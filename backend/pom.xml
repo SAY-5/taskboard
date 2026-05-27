@@ -21,7 +21,7 @@
     <java.version>21</java.version>
     <testcontainers.version>1.21.3</testcontainers.version>
     <docker-java.version>3.5.1</docker-java.version>
-    <jacoco.line.coverage>0.70</jacoco.line.coverage>
+    <jacoco.line.coverage>0.80</jacoco.line.coverage>
     <spotless.version>2.43.0</spotless.version>
     <docker.api.version>1.44</docker.api.version>
     <testcontainers.ryuk.disabled>false</testcontainers.ryuk.disabled>
